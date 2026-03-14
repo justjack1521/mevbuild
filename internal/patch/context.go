@@ -3,20 +3,22 @@ package patch
 import (
 	"errors"
 	"fmt"
-	"github.com/justjack1521/mevpatch/internal/diff"
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/justjack1521/mevbuild/internal/diff"
 )
 
 type Context struct {
 	Version       Version
+	Rebase        Version
 	Previous      []Version
 	Configuration Configuration
 	Files         []*File
 }
 
-func NewContext(configuration Configuration, target Version, previous []Version) (*Context, error) {
+func NewContext(configuration Configuration, target Version, rebase Version, previous []Version) (*Context, error) {
 
 	var paths = make([]string, 0)
 
@@ -43,6 +45,7 @@ func NewContext(configuration Configuration, target Version, previous []Version)
 	var ctx = &Context{
 		Configuration: configuration,
 		Version:       target,
+		Rebase:        rebase,
 		Previous:      actual,
 		Files:         make([]*File, len(paths)),
 	}
@@ -60,11 +63,11 @@ func NewContext(configuration Configuration, target Version, previous []Version)
 }
 
 func (f *File) CreatePatchFileName(c Configuration, input InputPatchFile) string {
-	return fmt.Sprintf("%s_%s_%s.%s", f.NormalPath, input.Version.ToString(), f.Version.ToString(), c.Suffix)
+	return fmt.Sprintf("%s_%s_%s.%s", input.ID.String(), input.Version.ToString(), f.Version.ToString(), c.Suffix)
 }
 
 func (f *File) CreatePatchFilePath(c Configuration, input InputPatchFile) string {
-	return filepath.Join(c.SourceOutputPath(), "patch", "temp", f.Version.ToString(), f.NormalPath, f.CreatePatchFileName(c, input))
+	return filepath.Join(c.SourceOutputPath(), "temp", f.Version.ToString(), f.CreatePatchFileName(c, input))
 }
 
 func (c *Context) NewBundler() *Bundler {

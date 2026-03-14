@@ -45,7 +45,7 @@ func (b *Bundler) BundlePatchVersionFiles(from Version, to Version, files []Outp
 		return BundleFile{}, err
 	}
 
-	var path = filepath.Join(b.Configuration.SourceOutputPath(), "patch", to.ToString(), file)
+	var path = filepath.Join(b.Configuration.SourceOutputPath(), to.ToString(), file)
 
 	if err := os.MkdirAll(filepath.Dir(path), os.ModePerm); err != nil {
 		return BundleFile{}, fmt.Errorf("failed to create directory for patch file bundle: %w", err)

@@ -1,8 +1,8 @@
 package manifest
 
 import (
+	"github.com/justjack1521/mevbuild/internal/patch"
 	mevmanifest "github.com/justjack1521/mevmanifest/pkg/genproto"
-	"github.com/justjack1521/mevpatch/internal/patch"
 )
 
 func NewFile(file *patch.File) *mevmanifest.File {

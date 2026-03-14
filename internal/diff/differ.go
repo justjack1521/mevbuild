@@ -1,6 +1,7 @@
 package diff
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -42,38 +43,17 @@ func (d *Differ) CreateBinaryDiff(file File) error {
 	ctx, cancel := context.WithTimeout(context.Background(), d.Timeout)
 	defer cancel()
 
-	var args = []string{
-		"-j",
-	}
-
-	if d.VerboseLevel == 1 {
-		args = append(args, "-v")
-	}
-
-	if d.VerboseLevel == 2 {
-		args = append(args, "-vv")
-	}
+	var args = []string{"-m-6", "-SD", "-d"}
 
 	args = append(args, file.OriginFilePath, file.NewFilePath, file.PatchFilePath)
 
-	var cmd = exec.CommandContext(ctx, "C:\\jojodiff\\jojodiff.exe", args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	var cmd = exec.CommandContext(ctx, "C:\\hdiffpatch\\hdiffz.exe", args...)
+	fmt.Println(cmd.String())
 
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		if _, statErr := os.Stat(file.PatchFilePath); statErr == nil {
-			if d.VerboseLevel > 0 {
-				fmt.Println("patch file created despite non-zero exit code")
-			}
-		} else if ctx.Err() == context.DeadlineExceeded {
-			return errFailedCreateBinaryDiff(file, fmt.Errorf("jojodiff command timed out"))
-		} else {
-			return errFailedCreateBinaryDiff(file, err)
-		}
-	} else {
-		if d.VerboseLevel > 0 {
-			fmt.Println(fmt.Sprintf("patch file created for %s", file.PatchFilePath))
-		}
+		return fmt.Errorf("failed to apply patch: %w; stderr: %s", err, stderr.String())
 	}
 
 	return nil

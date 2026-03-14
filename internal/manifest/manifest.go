@@ -3,14 +3,18 @@ package manifest
 import (
 	"encoding/json"
 	"fmt"
-	mevmanifest "github.com/justjack1521/mevmanifest/pkg/genproto"
-	"github.com/justjack1521/mevpatch/internal/patch"
 	"os"
 	"path/filepath"
+
+	"github.com/justjack1521/mevbuild/internal/patch"
+	mevmanifest "github.com/justjack1521/mevmanifest/pkg/genproto"
 )
 
 func CreateManifestFile(ctx *patch.Context, bundles []patch.BundleFile) error {
-	var m = &mevmanifest.Manifest{Version: ctx.Version.ToString()}
+	var m = &mevmanifest.Manifest{
+		Version: ctx.Version.ToString(),
+		Rebase:  ctx.Rebase.ToString(),
+	}
 
 	m.Files = make([]*mevmanifest.File, len(ctx.Files))
 	m.Bundles = make([]*mevmanifest.Bundle, len(bundles))
@@ -23,7 +27,7 @@ func CreateManifestFile(ctx *patch.Context, bundles []patch.BundleFile) error {
 		m.Bundles[i] = NewBundle(bundle)
 	}
 
-	var path = filepath.Join(ctx.Configuration.SourceOutputPath(), "patch", ctx.Version.ToString(), fmt.Sprintf("%s_manifest.json", ctx.Version.ToString()))
+	var path = filepath.Join(ctx.Configuration.SourceOutputPath(), ctx.Version.ToString(), fmt.Sprintf("%s_manifest.json", ctx.Version.ToString()))
 
 	if err := os.MkdirAll(filepath.Dir(path), os.ModePerm); err != nil {
 		return err
