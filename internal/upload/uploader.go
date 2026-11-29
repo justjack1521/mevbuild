@@ -3,13 +3,11 @@ package upload
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"sync"
 	"sync/atomic"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
@@ -55,16 +53,11 @@ func NewUploader(cfg patch.Configuration, version string) (*Uploader, error) {
 	workers := cfg.UploadWorkers()
 	copiers := cfg.CopyWorkers()
 
-	// Everything goes to a single host. The SDK's default transport keeps only
-	// ten idle connections per host, so every connection past that is closed
-	// after its request and reopened — with a fresh TLS handshake — for the
-	// next one. Size the idle pool to the peak concurrency instead, so a
-	// connection is opened once and reused for the rest of the run.
+	// Everything goes to a single host, over HTTP/1.1 with one connection per
+	// request in flight (see http1Client). The idle pool is sized to the peak
+	// concurrency, so a connection is opened once and reused for the run.
 	connections := copiers + workers*uploadPartConcurrency
-	httpClient := awshttp.NewBuildableClient().WithTransportOptions(func(tr *http.Transport) {
-		tr.MaxIdleConns = connections
-		tr.MaxIdleConnsPerHost = connections
-	})
+	httpClient := http1Client(connections)
 
 	awsCfg, err := config.LoadDefaultConfig(context.Background(),
 		config.WithRegion(s.Region),

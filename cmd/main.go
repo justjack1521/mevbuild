@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"os"
 
 	"golang.org/x/sync/errgroup"
 
@@ -15,6 +16,18 @@ import (
 )
 
 func main() {
+	// Subcommands; with none, the patch run below takes -t, -v and -r as before.
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "bundles":
+			runBundles(os.Args[2:])
+			return
+		case "import":
+			runImport(os.Args[2:])
+			return
+		}
+	}
+
 	var t string
 	var v string
 	var r string
