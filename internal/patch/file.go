@@ -3,6 +3,7 @@ package patch
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	uuid "github.com/satori/go.uuid"
 	"io"
@@ -17,6 +18,9 @@ var (
 	errVersionMarkerNotInPath = func(path string, marker string) error {
 		return fmt.Errorf("version marker %s not found in path %s", path, marker)
 	}
+	// errFileUnchanged reports a file that is byte identical to the target
+	// version, and so needs no patch at all.
+	errFileUnchanged = errors.New("file unchanged from target version")
 )
 
 type File struct {
@@ -135,12 +139,33 @@ func NewFile(ctx *Context, path string) (*File, error) {
 
 }
 
+// FindPreviousFileVersion locates this file inside a previous version's source
+// tree so a diff can be built against it.
+//
+// A file that is byte identical in both versions needs no patch: the client
+// already holds content matching the new manifest checksum, so it categorises
+// the file as up to date and never looks for a patch entry. Diffing those
+// anyway costs an hdiffz process per file per version and puts a redundant
+// entry in every bundle, so they report errFileUnchanged instead.
 func (f *File) FindPreviousFileVersion(configuration Configuration, version Version) (InputPatchFile, error) {
 	var path = filepath.Join(configuration.SourceInputPath(), version.ToString(), f.NormalPath)
-	_, err := os.Stat(path)
+	stats, err := os.Stat(path)
 	if err != nil {
 		return InputPatchFile{}, err
 	}
+
+	// Size is the cheap discriminator — files of differing length cannot be
+	// identical, and hashing is the part that costs real time.
+	if stats.Size() == f.Size {
+		checksum, err := GetChecksum(path)
+		if err != nil {
+			return InputPatchFile{}, err
+		}
+		if checksum == f.Checksum {
+			return InputPatchFile{}, errFileUnchanged
+		}
+	}
+
 	var result = InputPatchFile{
 		ID:         f.ID,
 		Version:    version,
