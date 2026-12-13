@@ -18,8 +18,9 @@ const importUsage = `mevbuild import -build <BuildScript output folder> [-t game
 
 Copies a Windows player built by BuildScript into <source>/<app>/in/<version>/,
 the folder the patch run reads, with the version taken from its build.json.
-Leaves out build.json and the *_DoNotShip folders (Burst debug information),
-which must not reach players. Refuses to replace a version already there, and
+Leaves out build.json, the Addressables buildlayout.txt BuildScript keeps
+beside it, and the *_DoNotShip folders (Burst debug information), none of
+which may reach players. Refuses to replace a version already there, and
 warns when the build was made from uncommitted changes.
 `
 
@@ -35,10 +36,14 @@ type buildRecord struct {
 
 const buildRecordName = "build.json"
 
+// buildLayoutName is the Addressables build layout BuildScript copies into the
+// build folder as a record of that build's bundles; players never need it.
+const buildLayoutName = "buildlayout.txt"
+
 // shipped reports whether a path in the build output (relative, forward
 // slashes) belongs in the player that goes to patching.
 func shipped(rel string, dir bool) bool {
-	if rel == buildRecordName {
+	if rel == buildRecordName || rel == buildLayoutName {
 		return false
 	}
 	if dir && strings.HasSuffix(filepath.Base(rel), "_DoNotShip") {
