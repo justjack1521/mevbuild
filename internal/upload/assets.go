@@ -268,8 +268,8 @@ func (u *AssetUploader) List(ctx context.Context, prefix string) (map[string]int
 }
 
 // AbortLeftovers aborts multipart uploads left open under prefix by a stopped
-// run; their parts take up storage until aborted. Only bundle uploads write
-// under downloads/assets/, so any open upload there is a leftover.
+// run; their parts take up storage until aborted. Callers pass a prefix only
+// one command writes under, so any open upload there is a leftover.
 func (u *AssetUploader) AbortLeftovers(ctx context.Context, prefix string) (int, error) {
 	n := 0
 	var keyMarker, idMarker *string

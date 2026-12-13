@@ -25,6 +25,9 @@ func main() {
 		case "import":
 			runImport(os.Args[2:])
 			return
+		case "apk":
+			runAPK(os.Args[2:])
+			return
 		case "prune":
 			runPrune(os.Args[2:])
 			return
